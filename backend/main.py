@@ -142,7 +142,9 @@ async def ankr_get_tokens(session: aiohttp.ClientSession, address: str):
             return results, str(e)
 
         if "error" in data:
-            return results, data["error"].get("message", "Ankr error")
+            err = data["error"]
+            msg = err.get("message", "Ankr error") if isinstance(err, dict) else str(err)
+            return results, msg
 
         assets = data.get("result", {}).get("assets", [])
         results.extend(assets)

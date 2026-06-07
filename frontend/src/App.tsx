@@ -51,14 +51,21 @@ export default function App() {
       .then(r => r.json())
       .then(d => setChainsTotal(d.count))
       .catch(() => {})
-  }, [])
+
+    const params = new URLSearchParams(window.location.search)
+    const urlAddr = params.get('address')
+    if (urlAddr && /^0x[0-9a-fA-F]{40}$/i.test(urlAddr)) {
+      setAddress(urlAddr)
+      setTimeout(() => startScan(urlAddr), 50)
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   function isValidAddress(addr: string): boolean {
     return /^0x[0-9a-fA-F]{40}$/.test(addr.trim())
   }
 
-  async function startScan() {
-    const addr = address.trim()
+  async function startScan(overrideAddr?: string) {
+    const addr = (overrideAddr ?? address).trim()
     if (!isValidAddress(addr)) {
       setError('Please enter a valid Ethereum-style address (0x...)')
       return
@@ -67,6 +74,7 @@ export default function App() {
     if (abortRef.current) abortRef.current.abort()
     abortRef.current = new AbortController()
 
+    setAddress(addr)
     setTokens([])
     setPhases(DEFAULT_PHASES.map(p => ({ ...p })))
     setProgress3(0)
@@ -77,6 +85,8 @@ export default function App() {
     setFilter('')
     setFilterSource('all')
     setStatus('scanning')
+
+    window.history.replaceState(null, '', `?address=${addr}`)
 
     const params = new URLSearchParams({ address: addr })
     if (moralisKey) params.set('moralis_key', moralisKey)
