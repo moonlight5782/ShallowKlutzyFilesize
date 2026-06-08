@@ -1,15 +1,15 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { Search, Wallet, Settings, X, ChevronDown, AlertCircle } from 'lucide-react'
+import { Search, Wallet, ChevronDown, AlertCircle, CheckCircle2 } from 'lucide-react'
 import type { TokenItem, PhaseState, ScanStatus } from './types'
 import PhasePanel from './components/PhasePanel'
 import ChainGroup from './components/ChainGroup'
 import StatsBar from './components/StatsBar'
 
 const DEFAULT_PHASES: PhaseState[] = [
-  { status: 'waiting', label: 'Ankr API',    detail: 'ERC-20 + native on ~38 chains', count: 0, error: null },
-  { status: 'waiting', label: 'Moralis API', detail: 'Additional chains (optional)',   count: 0, error: null },
-  { status: 'waiting', label: 'RPC Fallback',detail: 'Native balance on 1000+ chains', count: 0, error: null },
-  { status: 'waiting', label: 'Pricing',     detail: 'CoinGecko + DexScreener',        count: 0, error: null },
+  { status: 'waiting', label: 'Ankr API',       detail: 'ERC-20 + native on ~38 chains',            count: 0, error: null },
+  { status: 'waiting', label: 'Moralis API',    detail: 'All mainnets — ERC-20 + native tokens',    count: 0, error: null },
+  { status: 'waiting', label: 'RPC Full Scan',  detail: 'Native + ERC-20 via logs on 1000+ chains', count: 0, error: null },
+  { status: 'waiting', label: 'Pricing',        detail: 'CoinGecko + DexScreener',                  count: 0, error: null },
 ]
 
 const EXAMPLE_ADDRESSES = [
@@ -30,8 +30,7 @@ function groupTokens(tokens: TokenItem[]): Record<string, TokenItem[]> {
 
 export default function App() {
   const [address, setAddress] = useState('')
-  const [moralisKey, setMoralisKey] = useState('')
-  const [showSettings, setShowSettings] = useState(false)
+  const [moralisConfigured, setMoralisConfigured] = useState(false)
   const [status, setStatus] = useState<ScanStatus>('idle')
   const [tokens, setTokens] = useState<TokenItem[]>([])
   const [phases, setPhases] = useState<PhaseState[]>(DEFAULT_PHASES)
@@ -51,6 +50,11 @@ export default function App() {
     fetch('/api/chains/count')
       .then(r => r.json())
       .then(d => setChainsTotal(d.count))
+      .catch(() => {})
+
+    fetch('/api/moralis/status')
+      .then(r => r.json())
+      .then(d => setMoralisConfigured(d.configured))
       .catch(() => {})
 
     const params = new URLSearchParams(window.location.search)
@@ -90,7 +94,6 @@ export default function App() {
     window.history.replaceState(null, '', `?address=${addr}`)
 
     const params = new URLSearchParams({ address: addr })
-    if (moralisKey) params.set('moralis_key', moralisKey)
 
     try {
       const resp = await fetch(`/api/check?${params}`, { signal: abortRef.current.signal })
@@ -243,68 +246,24 @@ export default function App() {
             </span>
           </div>
 
-          <button
-            onClick={() => setShowSettings(s => !s)}
-            title="Settings"
-            style={{
-              background: showSettings ? 'var(--border2)' : 'none',
-              border: '1px solid var(--border)',
-              borderRadius: 8,
-              padding: '6px 10px',
-              cursor: 'pointer',
-              color: 'var(--text2)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 13,
-            }}
-          >
-            <Settings size={14} />
-            API Keys
-          </button>
-        </div>
-      </header>
-
-      {/* Settings drawer */}
-      {showSettings && (
-        <div style={{
-          background: 'var(--surface)',
-          borderBottom: '1px solid var(--border)',
-          padding: '16px 20px',
-        }}>
-          <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <span style={{ fontWeight: 600, fontSize: 14 }}>Optional API Keys</span>
-              <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)' }}>
-                <X size={16} />
-              </button>
-            </div>
-            <label style={{ display: 'block', marginBottom: 6, fontSize: 12, color: 'var(--text3)' }}>
-              Moralis API Key — enables extra chains beyond Ankr's coverage
-            </label>
-            <input
-              type="password"
-              value={moralisKey}
-              onChange={e => setMoralisKey(e.target.value)}
-              placeholder="eyJhbGciOi... (optional)"
-              style={{
-                width: '100%',
-                maxWidth: 500,
-                background: 'var(--surface2)',
-                border: '1px solid var(--border2)',
-                borderRadius: 8,
-                padding: '8px 12px',
-                color: 'var(--text)',
-                fontSize: 13,
-                outline: 'none',
-              }}
-            />
-            <div style={{ fontSize: 11, color: 'var(--text3)', marginTop: 6 }}>
-              Free at <a href="https://moralis.io" target="_blank" rel="noopener noreferrer">moralis.io</a> — 40k requests/day
-            </div>
+          {/* Moralis status badge */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '6px 10px',
+            border: '1px solid var(--border)',
+            borderRadius: 8,
+            fontSize: 12,
+            color: moralisConfigured ? '#4ade80' : 'var(--text3)',
+          }}>
+            {moralisConfigured
+              ? <><CheckCircle2 size={13} /> Moralis active</>
+              : <><AlertCircle size={13} /> Moralis: no key</>
+            }
           </div>
         </div>
-      )}
+      </header>
 
       {/* Main */}
       <main style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 20px 60px' }}>
@@ -584,10 +543,10 @@ export default function App() {
             margin: '0 auto',
           }}>
             {[
-              { icon: '🔗', title: 'Ankr API', desc: '38+ chains — ERC-20 & native tokens, no key required' },
-              { icon: '🌿', title: 'Moralis API', desc: 'Additional coverage, optional free API key' },
-              { icon: '📡', title: 'RPC Fallback', desc: `Native balance on all ${chainsTotal > 0 ? chainsTotal.toLocaleString() : '1000+'} mainnet chains` },
-              { icon: '⚡', title: 'Live Streaming', desc: 'Results stream in as they are discovered' },
+              { icon: '🔗', title: 'Ankr API',        desc: '38+ chains — ERC-20 & native tokens, no key required' },
+              { icon: '🌿', title: 'Moralis API',      desc: `All mainnets — ERC-20 & native in one shot${moralisConfigured ? ' ✓ active' : ''}` },
+              { icon: '📡', title: 'RPC Full Scan',    desc: `ERC-20 via logs + native on all ${chainsTotal > 0 ? chainsTotal.toLocaleString() : '1000+'} remaining chains` },
+              { icon: '⚡', title: 'Live Streaming',   desc: 'Results stream in as they are discovered, priced via CoinGecko & DexScreener' },
             ].map(f => (
               <div key={f.title} style={{
                 background: 'var(--surface)',
