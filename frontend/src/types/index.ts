@@ -11,6 +11,7 @@ export interface TokenItem {
   contractAddress?: string;
   explorer?: string;
   thumbnail?: string;
+  priceUsd?: number;
 }
 
 export interface PhaseInfo {
@@ -30,6 +31,15 @@ export interface ProgressInfo {
   done: number;
   total: number;
   pct: number;
+}
+
+export interface PriceUpdate {
+  blockchain: string;
+  tokenSymbol: string;
+  tokenType: string;
+  contractAddress: string;
+  priceUsd: number;
+  balanceUsd: string;
 }
 
 export type ScanStatus = "idle" | "scanning" | "done" | "error";

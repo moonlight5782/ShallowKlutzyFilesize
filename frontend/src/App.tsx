@@ -6,9 +6,10 @@ import ChainGroup from './components/ChainGroup'
 import StatsBar from './components/StatsBar'
 
 const DEFAULT_PHASES: PhaseState[] = [
-  { status: 'waiting', label: 'Ankr API', detail: 'ERC-20 + native on ~38 chains', count: 0, error: null },
-  { status: 'waiting', label: 'Moralis API', detail: 'Additional chains (optional)', count: 0, error: null },
-  { status: 'waiting', label: 'RPC Fallback', detail: 'Native balance on 1000+ chains', count: 0, error: null },
+  { status: 'waiting', label: 'Ankr API',    detail: 'ERC-20 + native on ~38 chains', count: 0, error: null },
+  { status: 'waiting', label: 'Moralis API', detail: 'Additional chains (optional)',   count: 0, error: null },
+  { status: 'waiting', label: 'RPC Fallback',detail: 'Native balance on 1000+ chains', count: 0, error: null },
+  { status: 'waiting', label: 'Pricing',     detail: 'CoinGecko + DexScreener',        count: 0, error: null },
 ]
 
 const EXAMPLE_ADDRESSES = [
@@ -146,6 +147,19 @@ export default function App() {
       ))
     } else if (event === 'token') {
       setTokens(prev => [...prev, data as TokenItem])
+    } else if (event === 'price_update') {
+      // Match token by blockchain + symbol + type + contractAddress and apply USD value
+      setTokens(prev => prev.map(t => {
+        const chainMatch = (t.blockchain || t.chain || '') === data.blockchain
+        const symMatch   = t.tokenSymbol === data.tokenSymbol
+        const typeMatch  = t.tokenType   === data.tokenType
+        const addrMatch  = (t.contractAddress || '').toLowerCase() ===
+                           (data.contractAddress || '').toLowerCase()
+        if (chainMatch && symMatch && typeMatch && addrMatch) {
+          return { ...t, balanceUsd: data.balanceUsd, priceUsd: data.priceUsd }
+        }
+        return t
+      }))
     } else if (event === 'progress') {
       setProgress3(data.pct)
       setTotal3(data.total)
