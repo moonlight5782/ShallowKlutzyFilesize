@@ -351,7 +351,7 @@ export default function App() {
                   Stop
                 </button>
               ) : (
-                <button onClick={startScan} style={{
+                <button onClick={() => startScan()} style={{
                   background: 'linear-gradient(135deg, #6366f1, #818cf8)',
                   border: 'none',
                   borderRadius: 8,
